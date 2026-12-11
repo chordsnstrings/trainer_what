@@ -2,20 +2,28 @@
 
 ## Work in progress
 
-### Status at 07:24 UTC on 11 December 2026 (Claude): trainsyou droplet shut down (not deleted); DigitalOcean costs reported; waiting on the owner
+### Status at 07:36 UTC on 11 December 2026 (Claude): trainsyou and ARKS droplets shut down and snapshotted (not deleted); no saving yet; waiting on the owner
 
 **Owner, 11 Dec, in order:**
 1. "pause trainsyou billing on digitalocean for now"
 2. "also understand what projects are running and how much each is costing me every month"
 3. "shut it down"
 4. "no, i need to see one thing how much digitalocean is spending and find out how much each project is costing."
+5. "let's stop arks AI platform as well with a snapshot"
+6. "how much did we reduce from the billing so far."
 
 **Done:**
 - Droplet `gymmembership-8fc22b34edcc` (`604067976`, blr1, `s-2vcpu-4gb`) was shut down gracefully at 07:22 UTC (action `3612704404`). Just before, it served `04ecf36`. trainsyou.com is offline.
-- Snapshot `trainsyou-pause-2026-12-11` was started at 07:23 UTC (action `3612705514`). It cannot be cancelled. It costs about USD 0.06 per GB per month, and can be deleted if not wanted.
+- Snapshot `trainsyou-pause-2026-12-11` (id `258920265`, 44.11 GB, blr1, needs an 80 GB disk) completed at 07:35 UTC. It costs about USD 2.65/month.
+- **ARKS AI Platform (another project in the same account):**
+  - Droplet `arksai` (`577088981`, blr1, `s-2vcpu-4gb`, IP `159.89.172.210`) was shut down gracefully at 07:34 UTC (action `3612723603`).
+  - Snapshot `arksai-pause-2026-12-11` was started at 07:34 UTC (action `3612724844`).
+  - Its managed database `arksai-db` (PostgreSQL 16, 1 GB, USD 15.15/month, 8 daily automatic backups) keeps running: a managed database cannot be switched off.
+  - The old snapshot `arksai-android-sdk-2026-06-22` (6 GB, USD 0.36/month) is unchanged.
+- **Saving so far: none.** Both powered-off droplets are still billed USD 24/month each, and the snapshots add about USD 2.65/month plus the ARKS one.
 - The droplet had no backups and no earlier snapshots. Its database lives on the droplet.
 
-**Not done (held after message 4):** deleting the droplet. A powered-off droplet is still billed at USD 24/month. DNS is unchanged: A records `@`, `*` and `www` point to `64.227.151.196`, and the TXT records remain.
+**Not done (held after message 4):** deleting either droplet. A powered-off droplet is still billed at USD 24/month. DNS is unchanged: A records `@`, `*` and `www` point to `64.227.151.196`, and the TXT records remain.
 
 **Options for the owner:**
 - **Turn it back on:** the droplet `power_on` action. Everything returns as it was.
