@@ -41,7 +41,11 @@
     - **Data:** the ARKS app keeps its data in SQLite on the droplet, so snapshot `258920418` is its only copy. `arksai-db` holds only `defaultdb` (backups about 34 MB) and looks idle at USD 15.15/month.
   - **Also found:** `fleetkeel.com` and `fleetmirror.com` are delegated to DigitalOcean nameservers at 101domain, but no DigitalOcean account holds a zone for them. Anyone could add them to their own DigitalOcean account.
   - **CI:** `verify-release.yml` will fail on the next push to `main` while trainsyou is offline. Nothing has run since the shutdown.
-  - **Current state:** removing the three trainsyou.com A records waits for the owner's approval. Nothing is deleted. Full workflow output (session-local): run `wf_2a361de9-41e`.
+  - **Current state:**
+    - The owner approved removing the three trainsyou.com A records; they were removed at 08:12:29 UTC (HTTP 204 each). The zone and its 3 NS records are kept.
+    - **To restore the records:** A `@`, `*` and `www`, TTL 1800, pointing at the new droplet's IP.
+    - **Next:** after the 30-minute TTL, check through public DNS (Google and Cloudflare DoH) and confirm snapshot `258920265` is available, then delete droplet `604067976` with a plain DELETE. The deletion needs its own approval.
+    - ARKS is unchanged. Full workflow output (session-local): run `wf_2a361de9-41e`.
 - The droplet had no backups and no earlier snapshots. Its database lives on the droplet.
 
 **Not done (held after message 4):** deleting either droplet. A powered-off droplet is still billed at USD 24/month. DNS is unchanged: A records `@`, `*` and `www` point to `64.227.151.196`, and the TXT records remain.
