@@ -44,7 +44,8 @@
   - **Current state:**
     - The owner approved removing the three trainsyou.com A records; they were removed at 08:12:29 UTC (HTTP 204 each). The zone and its 3 NS records are kept.
     - **To restore the records:** A `@`, `*` and `www`, TTL 1800, pointing at the new droplet's IP.
-    - **Next:** after the 30-minute TTL, check through public DNS (Google and Cloudflare DoH) and confirm snapshot `258920265` is available, then delete droplet `604067976` with a plain DELETE. The deletion needs its own approval.
+    - **Checked at 08:43:50 UTC:** public DNS (Google and Cloudflare DoH) returns no A record for `trainsyou.com`, `www` or a random label. Snapshot `258920265` is available (blr1, minimum disk 80 GB, 44.11 GB). The droplet is off.
+    - **Next:** delete droplet `604067976` with a plain DELETE. It waits on the owner's approval.
     - ARKS is unchanged. Full workflow output (session-local): run `wf_2a361de9-41e`.
 - The droplet had no backups and no earlier snapshots. Its database lives on the droplet.
 
