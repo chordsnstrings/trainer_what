@@ -2,6 +2,48 @@
 
 ## Work in progress
 
+### Status at 07:24 UTC on 11 December 2026 (Claude): trainsyou droplet shut down (not deleted); DigitalOcean costs reported; waiting on the owner
+
+**Owner, 11 Dec, in order:**
+1. "pause trainsyou billing on digitalocean for now"
+2. "also understand what projects are running and how much each is costing me every month"
+3. "shut it down"
+4. "no, i need to see one thing how much digitalocean is spending and find out how much each project is costing."
+
+**Done:**
+- Droplet `gymmembership-8fc22b34edcc` (`604067976`, blr1, `s-2vcpu-4gb`) was shut down gracefully at 07:22 UTC (action `3612704404`). Just before, it served `04ecf36`. trainsyou.com is offline.
+- Snapshot `trainsyou-pause-2026-12-11` was started at 07:23 UTC (action `3612705514`). It cannot be cancelled. It costs about USD 0.06 per GB per month, and can be deleted if not wanted.
+- The droplet had no backups and no earlier snapshots. Its database lives on the droplet.
+
+**Not done (held after message 4):** deleting the droplet. A powered-off droplet is still billed at USD 24/month. DNS is unchanged: A records `@`, `*` and `www` point to `64.227.151.196`, and the TXT records remain.
+
+**Options for the owner:**
+- **Turn it back on:** the droplet `power_on` action. Everything returns as it was.
+- **Stop the charge:**
+  1. Confirm the snapshot completed.
+  2. Delete the droplet.
+  3. Remove or repoint the three A records, so a reused IP cannot serve trainsyou.com.
+  - To restore later: create a droplet from the snapshot in blr1, then point the A records at its new IP.
+
+**While trainsyou is offline:** `verify-release.yml` fails after any push to `main`, because production is unreachable.
+
+**DigitalOcean costs:** the run-rate is computed from the 11 Dec invoice data at list monthly prices, including 5% UAE VAT. It is about USD 376/month (USD 358 before VAT).
+- Fleet Dashboard $78.67
+- Musclit $75.79
+- spamanagement $48.66
+- ARKS AI Platform $41.48
+- BinanceCalendar $41.10
+- UAE ASP $26.40
+- GymMembership (trainsyou) $25.20
+- AfterTheBell $21.17
+- GridPro $12.61
+- Mehrin $5.26
+- Six empty projects cost nothing.
+- Invoices: Nov $280.25, Oct $295.07, Sep $232.29, Aug $208.90; December to date $138.49.
+- Unassigned databases are counted under their projects (Fleet, UAE ASP, ARKS), the old ARKS snapshot under ARKS, and Spaces under Musclit.
+
+**Next action:** the owner's choice above. Do nothing further to the droplet without it.
+
 ### Status at 04:09 UTC on 7 November 2026 (Claude): Kamran phone-audio audit done (read-only); records pushed as draft PR #110; waiting on the owner's phone check and go-ahead
 
 **Request (5 Nov):** "The Kamran voice on the marketing page when responding uses internal phone speakers as opposed to phone speakers. Is that a bug? Audit, explain".
