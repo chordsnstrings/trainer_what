@@ -2,14 +2,113 @@
 
 ## Work in progress
 
-### Status at 13:29 UTC on 3 November 2026 (Claude): Connect Facebook is live (dormant); waiting on the owner's Meta steps
+### Status at 11:57 UTC on 11 December 2026 (Claude): trainsyou paused (droplet deleted after a snapshot); ARKS off and snapshotted, deletion blocked; waiting on the owner
+
+**Owner, 11 Dec, in order:**
+1. "pause trainsyou billing on digitalocean for now"
+2. "also understand what projects are running and how much each is costing me every month"
+3. "shut it down"
+4. "no, i need to see one thing how much digitalocean is spending and find out how much each project is costing."
+5. "let's stop arks AI platform as well with a snapshot"
+6. "how much did we reduce from the billing so far."
+7. "we can get the ip later. ARKS server you mean arks ai server right?"
+8. Two separate approvals, each for one command: removing the three trainsyou.com A records, then deleting droplet `604067976`.
+
+**trainsyou: paused.** The record and the restore runbook are in `docs/DIGITALOCEAN_DEPLOYMENT.md`, section "Paused — 11 December 2026".
+- **07:22 UTC:** graceful shutdown of `gymmembership-8fc22b34edcc` (`604067976`). Just before, it served `04ecf36`.
+- **07:35 UTC:** snapshot `trainsyou-pause-2026-12-11` completed: `258920265`, 44.11 GB, blr1, minimum disk 80 GB, about USD 2.65/month. It is the only copy of the platform's data and has not been test-restored.
+- **08:12 UTC:** A records `@`, `*` and `www` (pointing at `64.227.151.196`) were removed. The zone and its NS records are kept, because 101domain delegates the domain to DigitalOcean's nameservers.
+- **08:43 UTC:** public DNS confirmed clear.
+- **11:55:21 UTC:** droplet destroyed with a plain DELETE; a GET now returns 404. Snapshots `258920265`, `258920418` and `233935491` all remain.
+- **Owner follow-up:** remove `64.227.151.196` from the Namecheap API whitelist. This repo is public and names the API user.
+- **While paused:**
+  - trainsyou.com does not resolve.
+  - Stripe webhooks, OAuth callbacks and Meta's privacy and data-deletion URLs fail.
+  - `verify-release.yml` fails after every push to `main`; merging PR #110 would trigger it.
+  - Coach custom domains with an A record to the old IP cannot be fixed from here.
+
+**ARKS AI Platform: off and snapshotted, not deleted.**
+- Droplet `arksai` (`577088981`, blr1, `s-2vcpu-4gb`, IP `159.89.172.210`) was shut down at 07:34 UTC.
+- Snapshot `arksai-pause-2026-12-11` completed: `258920418`, 54.28 GB, about USD 3.26/month.
+- The droplet is still billed USD 24/month while it exists.
+- **Deletion is blocked, for two reasons:**
+  - `arksai.studio` (apex, `www`, `*.apps`) still points at `159.89.172.210`, in a DigitalOcean account this token cannot see. The public repo `chordsnstrings/arksai` names that account `marketing.gicbd`. Deleting the droplet would release the IP to a possible takeover.
+  - The ARKS repo records a 2 Jul 2026 rule that automation must never destroy `577088981` or snapshot `233935491`.
+- **Data:** the ARKS app keeps its data in SQLite on the droplet, so `258920418` is its only copy. `arksai-db` (USD 15.15/month) holds only `defaultdb` and looks idle.
+
+**Savings so far:** the account run-rate fell from about USD 358.43 to USD 340.34/month before VAT, or USD 376.35 to 357.36 with 5% VAT.
+- trainsyou droplet: −24.00
+- trainsyou snapshot: +2.65
+- ARKS snapshot: +3.26
+- Deleting the ARKS droplet would save USD 24 more, and deleting `arksai-db` USD 15.15 more.
+
+**DigitalOcean costs per project before the pause** (11 Dec run-rate, including 5% VAT):
+- Fleet Dashboard $78.67
+- Musclit $75.79
+- spamanagement $48.66
+- ARKS AI Platform $41.48
+- BinanceCalendar $41.10
+- UAE ASP $26.40
+- GymMembership (trainsyou) $25.20
+- AfterTheBell $21.17
+- GridPro $12.61
+- Mehrin $5.26
+- Six empty projects: $0.
+- Invoices: Nov $280.25, Oct $295.07, Sep $232.29, Aug $208.90; December to date $138.49 at 05:25 UTC.
+- Unassigned databases are counted under their projects (Fleet, UAE ASP, ARKS), the old ARKS snapshot under ARKS, and Spaces under Musclit.
+
+**Also found:** `fleetkeel.com` and `fleetmirror.com` are delegated to DigitalOcean nameservers at 101domain, but no DigitalOcean account holds a zone for them. Anyone could claim them.
+
+**Next action:** the owner decides on:
+- ARKS: clear the `arksai.studio` records in the other account, then confirm deletion, overriding the ARKS rule;
+- `arksai-db`;
+- the Namecheap whitelist;
+- the two lame-delegated domains;
+- when to restore trainsyou.
+
+Delete nothing else without explicit approval. The pre-deletion workflow is run `wf_2a361de9-41e` (session-local).
+
+### Status at 04:09 UTC on 7 November 2026 (Claude): Kamran phone-audio audit done (read-only); records pushed as draft PR #110; waiting on the owner's phone check and go-ahead
+
+**Request (5 Nov):** "The Kamran voice on the marketing page when responding uses internal phone speakers as opposed to phone speakers. Is that a bug? Audit, explain".
+
+**Finished:**
+- A read-only audit: eight agents, then three reviewers, each returning "partly holds", with their corrections applied.
+- The record is in `docs/features/kamran-assistant.md` ("Phone audio routing audit — 5 November 2026"), plus the 5 November entry of `docs/COMPLETION_STAGES.md` and `docs/PROJECT_MEMORY.md`.
+- No code changed and nothing deployed.
+
+**Answer given to the owner:**
+- **Yes, a real problem caused by our design.** The microphone stays open during replies (since PR #61), and on iPhone that makes every reply call audio. Earpiece or loudspeaker depends on the iOS version.
+- **Also a source-derived repeat-call failure on WebKit:** `"ambient"` is left set after a call.
+- **Recommended:** Stage 1 clean-up, then Stage 2 iPhone half-duplex replies behind a flag.
+
+**Waiting on the owner:**
+1. **The phone check:** device, iOS version and which app opened the link; the cover test (top slot vs bottom grille); whether volume up stops above zero; crackle; and a second call in the same tab.
+2. **Go-ahead** to build Stages 1 and 2.
+3. **The Facebook items** in the entry below, unchanged.
+
+**Records pushed (7 Nov):**
+- The owner replied "Push". The branch went up with `--force-with-lease` over the old merged tip `db88500`, which had the same tree as main's `04ecf36`.
+- Draft PR #110 (docs only) is open and watched. It has no checks because `check.yml` skips pull requests that touch only `docs/**` and `*.md`. GitHub reports it mergeable (clean).
+- Merging it is the owner's call, like the earlier records PRs.
+
+**Next action:** on the go-ahead, build Stage 1 and the flagged Stage 2 on a branch, with the unit tests and `marketing-call-check`, then a device check. Deployment still needs its own go-ahead.
+
+### Status at 14:16 UTC on 3 November 2026 (Claude): Connect Facebook is live (dormant); waiting on the owner's Super admin settings and Meta steps
 
 **What it is:** the owner's 3 Nov request, "Page numbers + own estimate". A trainer connects their Facebook Page on Followers & growth, right under Connect Instagram. We read its followers and recent engagement once and keep the numbers only. A separate Facebook estimate uses sourced figures (version `2026-11-03`). A pre-approval test mode lets listed coach addresses use both Meta connections before review. The stage record is the 3 November entry of `docs/COMPLETION_STAGES.md`.
 
 **Live:**
-- PR #108 is squash-merged as `50c01ba`. CI on its head was 8/8 green, after one test-cleanup fix found by CI's PostgreSQL job. `main`'s run passed.
-- Production has served `50c01ba` since 13:27:20 UTC.
-- The HTTP live checks passed: the Facebook release 15/15 (dormant; deletion instructions present) and the four marketing pages 40/40.
+- PR #108 is squash-merged as `50c01ba`. CI on its head was 8/8 green, after one test-cleanup fix found by CI's PostgreSQL job. `main`'s run passed. Live since 13:27:20 UTC.
+- Records PR #109 is merged as `04ecf36`, and production serves `04ecf36` (release header checked at 14:16 UTC).
+- HTTP live checks: the Facebook check passed 16/16 at 14:16 UTC (dormant: `availability.facebook` false; deletion instructions present; no Facebook section or sources on `/methodology` or in `llms-full.txt`; the trainer Facebook and Instagram APIs answer 401 without a session). The four marketing pages passed 40/40 at 13:29 UTC on `50c01ba` and were not re-run.
+
+**Owner's request at about 14:00 UTC, "just update the facebook settings through admin for me": not possible from a cloud session.**
+- Super admin needs a signed-in super-admin session with two-factor, and the app has no admin API token an environment could hold.
+- The App secret exists only in Meta's dashboard, and credentials pasted in chat must not be used.
+- Claude gave the owner the values to enter (list below).
+
+**Not visible from outside:** whether the settings are saved. Public availability stays false until Meta approves, and the trainer endpoints need a session. The card result after the first sign-in, or the `?facebook=` outcome in the address it returns to, will show it.
 
 **Waiting on the owner** (`docs/features/meta-app-review.md`):
 1. **Super admin → Settings → Facebook Pages (follower estimates):**
@@ -17,8 +116,9 @@
    - App secret (App settings → Basic), pasted by whoever has dashboard access;
    - Redirect URI `https://trainsyou.com/api/v1/trainer/facebook/callback`;
    - Configuration ID `1420000509847051`;
-   - Test workspaces: the owner's coach address.
-   Add the same address to Instagram's test workspaces.
+   - Test workspaces: the owner's coach address;
+   - "Meta app review approved" stays off until Meta approves.
+   Save it switched on, then Test connection. Add the same address to Instagram's test workspaces.
 2. **One sign-in** through each button on Followers & growth, by someone with a role on the Meta app.
 3. **One App Review request** in that app for `pages_show_list`, `pages_read_engagement`, `public_profile` and `instagram_business_basic` (not `email`), with Business Verification and a screen recording per permission (scripts in the checklist).
 4. **Sign-off** on the Facebook figures (the PR #108 table).
@@ -27,7 +127,7 @@
 
 **To confirm at the first sign-in:** whether comment totals need `pages_read_user_content`; that `?code=` comes back; which Pages `/me/accounts` lists.
 
-**Records branch:** this records update is committed locally on the branch restarted from `main`. Its force-with-lease push waits for the owner's go-ahead, because the permission classifier asks each time.
+**Next action:** when the owner reports what each card shows (or the `?facebook=` outcome), check it and fix forward if needed.
 
 ### Status at 03:20 UTC on 29 October 2026 (Claude): marketing revamp phase 1 is live and checked; done
 
