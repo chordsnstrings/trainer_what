@@ -2,7 +2,7 @@
 
 ## Work in progress
 
-### Status at 07:36 UTC on 11 December 2026 (Claude): trainsyou and ARKS droplets shut down and snapshotted (not deleted); no saving yet; waiting on the owner
+### Status at 08:11 UTC on 11 December 2026 (Claude): trainsyou and ARKS droplets shut down and snapshotted (not deleted); pre-deletion checks done; trainsyou DNS removal waits on approval; ARKS deletion blocked
 
 **Owner, 11 Dec, in order:**
 1. "pause trainsyou billing on digitalocean for now"
@@ -21,6 +21,27 @@
   - Its managed database `arksai-db` (PostgreSQL 16, 1 GB, USD 15.15/month, 8 daily automatic backups) keeps running: a managed database cannot be switched off.
   - The old snapshot `arksai-android-sdk-2026-06-22` (6 GB, USD 0.36/month) is unchanged.
 - **Saving so far: none.** Both powered-off droplets are still billed USD 24/month each, and the snapshots add about USD 2.65/month plus the ARKS one.
+- **Pre-deletion checks (read-only workflow, 07:59–08:15 UTC):**
+  - **Snapshots:** both pause snapshots are available in blr1 with an 80 GB minimum disk.
+    - `258920265`: trainsyou, 44.11 GB, about USD 2.65/month.
+    - `258920418`: ARKS, 54.28 GB, about USD 3.26/month.
+    - Neither droplet has volumes, backups or a reserved IP.
+  - **trainsyou: no blockers.** Steps, in order:
+    1. Remove only the A records `@` (`1833709320`), `*` (`1833709324`) and `www` (`1833709327`) in the trainsyou.com zone.
+    2. Keep the zone itself. 101domain delegates the domain to DigitalOcean's nameservers, so deleting the zone would let anyone claim it.
+    3. Wait at least 30 minutes (TTL 1800).
+    4. Confirm public DNS no longer returns `64.227.151.196`.
+    5. Re-check that snapshot `258920265` is available.
+    6. Run a plain `DELETE /v2/droplets/604067976`. Never use `destroy_with_associated_resources`: it lists the pause snapshot as an associated resource.
+    - **Afterwards (owner):** remove `64.227.151.196` from the Namecheap API whitelist. There is no Namecheap credential here, and this repo is public and names the API user.
+    - **Cannot be fixed from here:** coach custom domains with an A record to that IP, or a CNAME to `gymmembership.64.227.151.196.sslip.io`. The domain list exists only inside the snapshot.
+  - **ARKS: blocked.**
+    - **DNS:** `arksai.studio` (apex, `www`, `*.apps`) still points at `159.89.172.210`, in a DigitalOcean account this token cannot see. The public repo `chordsnstrings/arksai` names that account `marketing.gicbd`. Deleting the droplet would release the IP, and a new holder could serve those names and obtain certificates for them.
+    - **Standing rule:** the ARKS repo records a 2 Jul 2026 rule that automation must never destroy `577088981` or snapshot `233935491`.
+    - **Data:** the ARKS app keeps its data in SQLite on the droplet, so snapshot `258920418` is its only copy. `arksai-db` holds only `defaultdb` (backups about 34 MB) and looks idle at USD 15.15/month.
+  - **Also found:** `fleetkeel.com` and `fleetmirror.com` are delegated to DigitalOcean nameservers at 101domain, but no DigitalOcean account holds a zone for them. Anyone could add them to their own DigitalOcean account.
+  - **CI:** `verify-release.yml` will fail on the next push to `main` while trainsyou is offline. Nothing has run since the shutdown.
+  - **Current state:** removing the three trainsyou.com A records waits for the owner's approval. Nothing is deleted. Full workflow output (session-local): run `wf_2a361de9-41e`.
 - The droplet had no backups and no earlier snapshots. Its database lives on the droplet.
 
 **Not done (held after message 4):** deleting either droplet. A powered-off droplet is still billed at USD 24/month. DNS is unchanged: A records `@`, `*` and `www` point to `64.227.151.196`, and the TXT records remain.
