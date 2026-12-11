@@ -2,6 +2,44 @@
 
 Application implementation and the job audit are complete for the current phase. [PR #1](https://github.com/chordsnstrings/trainer_what/pull/1) contains the work; [combined verification](VERIFICATION_2026-09-27.md) records the passing final code revision. The owner authorized merge to main. Real services and deployment remain the next phase; screenshots were waived. Historical entries below record the evidence available at each stage and may contain superseded pending-check statements.
 
+## Stage 2026-12-11 — trainsyou paused on DigitalOcean: droplet deleted after a snapshot (restorable); ARKS AI Platform off and snapshotted
+
+**Owner, 11 December 2026:**
+- "pause trainsyou billing on digitalocean for now"
+- "also understand what projects are running and how much each is costing me every month"
+- "shut it down"
+- "let's stop arks AI platform as well with a snapshot"
+- "we can get the ip later"
+- Two separate approvals, each for one command: removing the DNS records, then deleting the droplet.
+
+**What changed:** no code; DigitalOcean only.
+- **trainsyou:** the droplet was shut down and snapshotted (`258920265`). The trainsyou.com A records were removed, then the droplet was deleted at 11:55:21 UTC.
+- **ARKS AI Platform:** droplet `arksai` (`577088981`) was shut down and snapshotted (`258920418`, 54.28 GB), but not deleted.
+- The record and the restore runbook are in `docs/DIGITALOCEAN_DEPLOYMENT.md`, section "Paused — 11 December 2026".
+
+**Checks actually run:**
+- Inventory and invoices from the DigitalOcean API, with per-project costs taken from the December invoice line items.
+- A read-only pre-deletion workflow of three agents covering:
+  - snapshot state;
+  - volumes, backups and reserved IPs (none);
+  - every DNS record and registrar delegation pointing at the two IPs;
+  - DigitalOcean billing and destroy semantics from the official docs;
+  - restore runbooks.
+- Public DNS confirmed clear (Google and Cloudflare DoH) before the deletion.
+- After the deletion: GET on the droplet returns 404, and all snapshots are still listed.
+- No restore was tested.
+
+**Cost:** the account run-rate fell from about USD 358.43 to 340.34/month before VAT (USD 376.35 to 357.36 with 5% VAT). trainsyou now costs USD 2.65/month for its snapshot instead of USD 24. ARKS costs USD 3.26/month more until its droplet is deleted.
+
+**Remaining:**
+- **ARKS deletion is blocked.** `arksai.studio` points at its IP from a DigitalOcean account this token cannot see, and the ARKS repo has a rule never to destroy that droplet.
+- **`arksai-db`** looks idle at USD 15.15/month.
+- **Namecheap:** the whitelist still holds the old IP.
+- **fleetkeel.com and fleetmirror.com** are lame-delegated to DigitalOcean.
+- **CI:** `verify-release.yml` fails on pushes to `main` while trainsyou is paused.
+
+**Next action:** the owner decides on ARKS, its database, and when to restore trainsyou.
+
 ## Stage 2026-11-05 — Kamran phone-audio audit (read-only; nothing built or deployed; waiting for the owner's phone check and go-ahead)
 
 **Owner, 5 November 2026:** "The Kamran voice on the marketing page when responding uses internal phone speakers as opposed to phone speakers. Is that a bug? Audit, explain"

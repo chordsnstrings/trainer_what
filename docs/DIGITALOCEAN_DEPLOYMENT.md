@@ -1,5 +1,53 @@
 # DigitalOcean deployment
 
+## Paused — 11 December 2026: droplet deleted, restorable from a snapshot
+
+**Owner, 11 December 2026:** "pause trainsyou billing on digitalocean for now", then "shut it down", then "we can get the ip later". The owner approved removing the DNS records and deleting the droplet, each as a separate command.
+
+**What was done (UTC):**
+- **07:22:** graceful shutdown of droplet `gymmembership-8fc22b34edcc` (`604067976`). Just before, it served `04ecf36`.
+- **07:23–07:35:** snapshot `trainsyou-pause-2026-12-11`: image `258920265`, 44.11 GB, blr1, minimum disk 80 GB.
+- **08:12:** removed A records `@`, `*` and `www` (ids `1833709320`, `1833709324`, `1833709327`; all `64.227.151.196`, TTL 1800) from the DigitalOcean zone `trainsyou.com`. Kept: the zone, its NS/SOA records and the `_acme-challenge` TXT records. 101domain delegates the domain to `ns1-3.digitalocean.com`, so deleting the zone would let anyone claim it.
+- **08:43:** public DNS (Google and Cloudflare DoH) returned no A record for the apex, `www` or a random label, and the snapshot was available.
+- **11:55:21:** droplet `604067976` destroyed with a plain `DELETE /v2/droplets/604067976`, not the associated-resources variant. A GET now returns 404. The snapshot remains.
+
+**What remains:**
+- Project `GymMembership`, now holding only the domain.
+- DNS zone `trainsyou.com`, which is free.
+- Snapshot `258920265`, about USD 2.65/month at USD 0.06 per GB.
+
+The old IP `64.227.151.196` has gone back to DigitalOcean's pool and cannot be recovered. The snapshot is the only copy of the platform's data: PostgreSQL, uploads, Caddy certificates, `owner.json` and controller state. It has not been test-restored.
+
+**While paused:**
+- trainsyou.com and every subdomain do not resolve.
+- These fail: Stripe webhook deliveries; OAuth callbacks (Google, Apple, WHOOP, Amazfit/Zepp, Meta, music); Meta's privacy and data-deletion URLs.
+- `verify-release.yml` fails after every push to `main`, because production is unreachable.
+- The owner should remove `64.227.151.196` from the Namecheap API whitelist. There is no Namecheap credential here, and this public repo names the API user.
+- Coach custom domains cannot be fixed from here if they have an A record to the old IP or a CNAME to `gymmembership.64.227.151.196.sslip.io`. Their list is inside the snapshot.
+
+**Restore (each write needs the owner's go-ahead):**
+1. **Check the snapshot:** `GET /v2/images/258920265` should show status available, region blr1 and minimum disk 80.
+2. **Create the droplet:** `POST /v2/droplets` with `{"name":"gymmembership-8fc22b34edcc","region":"blr1","size":"s-2vcpu-4gb","image":258920265,"vpc_uuid":"1f823dd5-8213-47a5-9b32-1ad5a2683b47","ipv6":false,"monitoring":true,"backups":false,"ssh_keys":[59625985]}`.
+   - Keep the exact name, because `host.py` checks the hostname.
+   - Send no `user_data`.
+3. **Wait** for the create action to finish. Note the new public IPv4 (NEW_IP) and droplet id (NEW_ID).
+4. **Project:** `POST /v2/projects/0edd5213-c97c-4d27-9429-ddc878854ddc/resources` with `do:droplet:NEW_ID`.
+5. **DNS:** create A records `@`, `*` and `www` pointing at NEW_IP (TTL 1800) with `POST /v2/domains/trainsyou.com/records`. Add no AAAA records.
+6. **Controller identity:** once DNS points at NEW_IP, open the Droplet Console as root.
+   - Set `droplet_id` in `/opt/gymmembership/owner.json` to NEW_ID, keeping mode 600.
+   - Run `systemctl start gymmembership-deploy.service` and check its journal.
+   - Without this, the controller stops with "This is not the owned GymMembership server".
+7. **Deploy timer:** the five-minute timer deploys the current `main` SHA that has a successful `check.yml` push run.
+   - If `main` has moved past `04ecf36`, it takes a local SQL dump and then migrates.
+   - To inspect the old state first, run the "pause deploys" host action.
+8. **Check the site:** `https://trainsyou.com/api/v1/ready` should return 200 with the `X-GymMembership-Release` header.
+9. **Follow-ups:**
+   - Run the "Remove old-address redirects" host action; the sslip.io name has the old IP built in.
+   - Whitelist NEW_IP at Namecheap and in Super admin.
+   - Fix coach domains that have A records to the old IP.
+   - Record NEW_ID here and in the handoff.
+   - Compute billing restarts at USD 24/month. Delete the snapshot when it is no longer needed.
+
 The owner authorized new infrastructure on 25 September 2026 at 12:35 Asia/Dubai. At 13:24 they chose a single-server start, deferred a dedicated VPC and cloud firewall, and required the new project to be named **GymMembership**. Existing projects and resources remain outside the write scope. This authorization persists; do not repeat permission, installation or network-toggle requests.
 
 ## Resource boundary

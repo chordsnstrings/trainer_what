@@ -1,5 +1,11 @@
 # Project memory
 
+**trainsyou paused on DigitalOcean — 11 December 2026.**
+- At the owner's request, the production droplet was snapshotted (`258920265`) and deleted.
+- trainsyou.com's A records were removed, and the domain does not resolve.
+- There is no live host. Do not run live checks, or expect `verify-release.yml` to pass, until a restore.
+- Restore runbook: `DIGITALOCEAN_DEPLOYMENT.md`, section "Paused — 11 December 2026".
+
 **Kamran phone audio — audit, 5 November 2026 (read-only).**
 - On iPhone every browser is WebKit, and a page that holds the microphone plays call audio (PlayAndRecord): call volume, mono, a route iOS decides, and crackle on iOS 27.0.x.
 - Kamran keeps the microphone open during replies (full duplex since PR #61), so it cannot give loudspeaker replies at media volume on iPhone. The fix is half-duplex replies on iPhone.
